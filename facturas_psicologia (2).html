@@ -1,0 +1,434 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Registro de Facturas</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg: #ffffff; --bg2: #f5f5f3; --bg3: #eeede9;
+    --text: #1a1a18; --text2: #6b6b66; --text3: #9a9a94;
+    --border: rgba(0,0,0,0.12); --border2: rgba(0,0,0,0.22);
+    --green: #1D9E75; --green-dark: #0F6E56; --green-light: #e1f5ee;
+    --danger-bg: #fcebeb; --danger: #a32d2d;
+    --radius: 8px; --radius-lg: 12px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #1e1e1c; --bg2: #2a2a28; --bg3: #333331;
+      --text: #f0efeb; --text2: #a8a8a2; --text3: #707069;
+      --border: rgba(255,255,255,0.1); --border2: rgba(255,255,255,0.2);
+      --green-light: #04342c;
+      --danger-bg: #2a1515; --danger: #f09595;
+    }
+  }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: var(--bg3); color: var(--text); min-height: 100vh; }
+  .wrapper { max-width: 780px; margin: 0 auto; padding: 1.5rem 1rem 4rem; }
+  h1 { font-size: 20px; font-weight: 600; margin-bottom: 0.25rem; }
+  .subtitle { font-size: 13px; color: var(--text2); margin-bottom: 1.5rem; }
+  .card { background: var(--bg); border-radius: var(--radius-lg); border: 0.5px solid var(--border); overflow: hidden; }
+  .tabs { display: flex; border-bottom: 0.5px solid var(--border); background: var(--bg); }
+  .tab { flex: 1; padding: 12px 8px; font-size: 14px; font-weight: 500; color: var(--text2); background: none; border: none; border-bottom: 2px solid transparent; cursor: pointer; transition: all 0.15s; }
+  .tab.active { color: var(--green); border-bottom: 2px solid var(--green); }
+  .tab:hover:not(.active) { color: var(--text); background: var(--bg2); }
+  .section { display: none; padding: 1.25rem; }
+  .section.active { display: block; }
+  .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  @media (max-width: 500px) { .form-grid { grid-template-columns: 1fr; } }
+  .form-field { display: flex; flex-direction: column; gap: 5px; }
+  .form-field.full { grid-column: 1 / -1; }
+  label { font-size: 12px; color: var(--text2); font-weight: 500; text-transform: uppercase; letter-spacing: 0.04em; }
+  .optional { font-size: 11px; color: var(--text3); font-weight: 400; text-transform: none; margin-left: 4px; }
+  input, select, textarea { height: 38px; padding: 0 12px; border-radius: var(--radius); border: 0.5px solid var(--border2); background: var(--bg2); color: var(--text); font-size: 14px; font-family: inherit; width: 100%; transition: border-color 0.15s, box-shadow 0.15s; }
+  input:focus, select:focus { outline: none; border-color: var(--green); box-shadow: 0 0 0 3px rgba(29,158,117,0.15); }
+  .btn-primary { background: var(--green); color: white; border: none; height: 40px; padding: 0 20px; border-radius: var(--radius); font-size: 14px; font-weight: 600; cursor: pointer; transition: background 0.15s; width: 100%; margin-top: 4px; }
+  .btn-primary:hover { background: var(--green-dark); }
+  .btn-secondary { background: var(--bg2); color: var(--text); border: 0.5px solid var(--border2); height: 36px; padding: 0 14px; border-radius: var(--radius); font-size: 13px; font-weight: 500; cursor: pointer; transition: background 0.15s; display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+  .btn-secondary:hover { background: var(--bg3); }
+  .filters { display: flex; gap: 8px; margin-bottom: 1rem; flex-wrap: wrap; align-items: center; }
+  .filters select { width: auto; flex: 1; min-width: 110px; height: 34px; font-size: 13px; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th { text-align: left; font-size: 11px; font-weight: 600; color: var(--text2); padding: 8px 10px; border-bottom: 0.5px solid var(--border); text-transform: uppercase; letter-spacing: 0.04em; background: var(--bg2); }
+  td { padding: 9px 10px; border-bottom: 0.5px solid var(--border); color: var(--text); vertical-align: middle; }
+  tr:last-child td { border-bottom: none; }
+  tr:hover td { background: var(--bg2); }
+  .badge-del { background: var(--danger-bg); color: var(--danger); border: none; border-radius: var(--radius); padding: 3px 8px; font-size: 11px; cursor: pointer; font-weight: 500; }
+  .empty { text-align: center; padding: 2.5rem; color: var(--text3); font-size: 14px; }
+  .metrics { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 1.25rem; }
+  @media (max-width: 480px) { .metrics { grid-template-columns: 1fr 1fr; } }
+  .metric { background: var(--bg2); border-radius: var(--radius); padding: 14px; }
+  .metric-label { font-size: 11px; color: var(--text2); margin-bottom: 6px; font-weight: 500; text-transform: uppercase; letter-spacing: 0.04em; }
+  .metric-value { font-size: 20px; font-weight: 600; color: var(--text); }
+  .chart-wrap { position: relative; width: 100%; }
+  .section-title { font-size: 12px; font-weight: 600; color: var(--text2); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 10px; margin-top: 1.25rem; }
+  .toast { position: fixed; bottom: 1.5rem; left: 50%; transform: translateX(-50%); background: #1a1a18; color: #f0f0ec; padding: 9px 20px; border-radius: var(--radius); font-size: 13px; font-weight: 500; opacity: 0; transition: opacity 0.3s; pointer-events: none; z-index: 9999; white-space: nowrap; }
+  .toast.show { opacity: 1; }
+  .table-wrap { overflow-x: auto; }
+  .tag { display: inline-block; padding: 2px 7px; border-radius: 4px; font-size: 11px; font-weight: 500; background: var(--green-light); color: var(--green-dark); }
+  select option { background: var(--bg); color: var(--text); }
+  .divider { border: none; border-top: 0.5px solid var(--border); margin: 1rem 0; }
+  .section-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 1rem; gap: 8px; flex-wrap: wrap; }
+  .section-header h2 { font-size: 15px; font-weight: 600; }
+</style>
+</head>
+<body>
+<div class="wrapper">
+  <h1>📋 Registro de Facturas</h1>
+  <p class="subtitle">Maria Eugenia Gomez Novaro</p>
+
+  <div class="card">
+    <div class="tabs">
+      <button class="tab active" onclick="showTab('cargar', this)">Cargar factura</button>
+      <button class="tab" onclick="showTab('historial', this)">Historial</button>
+      <button class="tab" onclick="showTab('reportes', this)">Reportes</button>
+    </div>
+
+    <!-- CARGAR -->
+    <div id="tab-cargar" class="section active">
+      <div class="form-grid">
+        <div class="form-field">
+          <label>Nro de factura</label>
+          <input type="text" id="nro" placeholder="0001-00000123" />
+        </div>
+        <div class="form-field">
+          <label>Fecha</label>
+          <input type="date" id="fecha" />
+        </div>
+        <div class="form-field full">
+          <label>Cliente / Paciente</label>
+          <input type="text" id="cliente" placeholder="Nombre completo" />
+        </div>
+        <div class="form-field">
+          <label>Valor total</label>
+          <input type="number" id="valor" placeholder="0.00" min="0" step="0.01" />
+        </div>
+        <div class="form-field">
+          <label>Moneda</label>
+          <select id="moneda">
+            <option value="ARS">Pesos (ARS)</option>
+            <option value="USD">Dólares (USD)</option>
+          </select>
+        </div>
+
+        <hr class="divider full" style="grid-column:1/-1" />
+
+        <div class="form-field">
+          <label>Método de pago <span class="optional">(opcional)</span></label>
+          <select id="metodo">
+            <option value="">— Sin especificar —</option>
+            <option value="Efectivo">Efectivo</option>
+            <option value="Transferencia">Transferencia</option>
+            <option value="Débito">Tarjeta débito</option>
+            <option value="Crédito">Tarjeta crédito</option>
+            <option value="MercadoPago">MercadoPago</option>
+            <option value="Cheque">Cheque</option>
+          </select>
+        </div>
+        <div class="form-field">
+          <label>Obra social <span class="optional">(opcional)</span></label>
+          <input type="text" id="obrasocial" placeholder="Ej: OSDE, PAMI, particular..." />
+        </div>
+
+        <div class="form-field full">
+          <button class="btn-primary" onclick="guardarFactura()">Guardar factura</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- HISTORIAL -->
+    <div id="tab-historial" class="section">
+      <div class="section-header">
+        <div class="filters" style="margin:0; flex:1;">
+          <select id="filtro-mes" onchange="renderHistorial()"></select>
+          <select id="filtro-anio" onchange="renderHistorial()"></select>
+        </div>
+        <button class="btn-secondary" onclick="exportarExcel('historial')">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/></svg>
+          Exportar Excel
+        </button>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Nro</th><th>Fecha</th><th>Cliente</th><th>Pago</th><th>Obra social</th><th>Moneda</th><th>Total</th><th></th></tr></thead>
+          <tbody id="tabla-body"></tbody>
+        </table>
+      </div>
+      <div id="tabla-empty" class="empty" style="display:none;">Todavía no hay facturas cargadas.</div>
+    </div>
+
+    <!-- REPORTES -->
+    <div id="tab-reportes" class="section">
+      <div class="section-header">
+        <div class="filters" style="margin:0; flex:1;">
+          <select id="rep-anio" onchange="renderReportes()"></select>
+          <select id="rep-moneda" onchange="renderReportes()">
+            <option value="ARS">Pesos (ARS)</option>
+            <option value="USD">Dólares (USD)</option>
+            <option value="TODAS">Todas</option>
+          </select>
+        </div>
+        <button class="btn-secondary" onclick="exportarExcel('reporte')">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/></svg>
+          Exportar Excel
+        </button>
+      </div>
+
+      <div class="metrics">
+        <div class="metric"><div class="metric-label">Total facturado</div><div class="metric-value" id="met-total">$0</div></div>
+        <div class="metric"><div class="metric-label">Facturas emitidas</div><div class="metric-value" id="met-count">0</div></div>
+        <div class="metric"><div class="metric-label">Promedio / factura</div><div class="metric-value" id="met-avg">$0</div></div>
+      </div>
+
+      <div class="section-title">Total por mes</div>
+      <div class="chart-wrap" style="height:240px;"><canvas id="chartMes"></canvas></div>
+
+      <div class="section-title">Clientes con más facturas</div>
+      <div class="chart-wrap" style="height:200px;"><canvas id="chartClientes"></canvas></div>
+
+      <div class="section-title">Método de pago</div>
+      <div class="chart-wrap" style="height:200px;"><canvas id="chartMetodo"></canvas></div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<!-- SheetJS inline (CDN en línea embebido via script src — requiere internet solo para Excel) -->
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script>
+let facturas = JSON.parse(localStorage.getItem('facturas_psico_v2') || '[]');
+let chartMes = null, chartClientes = null, chartMetodo = null;
+const MESES = ['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'];
+const MESES_FULL = ['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
+
+document.getElementById('fecha').valueAsDate = new Date();
+
+function save() { localStorage.setItem('facturas_psico_v2', JSON.stringify(facturas)); }
+
+function showTab(t, el) {
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(b => b.classList.remove('active'));
+  document.getElementById('tab-'+t).classList.add('active');
+  el.classList.add('active');
+  if (t === 'historial') { populateFilters(); renderHistorial(); }
+  if (t === 'reportes') { populateRepAnio(); renderReportes(); }
+}
+
+function guardarFactura() {
+  const nro = document.getElementById('nro').value.trim();
+  const fecha = document.getElementById('fecha').value;
+  const cliente = document.getElementById('cliente').value.trim();
+  const valor = parseFloat(document.getElementById('valor').value);
+  const moneda = document.getElementById('moneda').value;
+  const metodo = document.getElementById('metodo').value;
+  const obrasocial = document.getElementById('obrasocial').value.trim();
+  if (!nro || !fecha || !cliente || isNaN(valor) || valor <= 0) {
+    alert('Por favor completá los campos obligatorios: nro de factura, fecha, cliente y valor.');
+    return;
+  }
+  facturas.push({ id: Date.now(), nro, fecha, cliente, valor, moneda, metodo, obrasocial });
+  save();
+  document.getElementById('nro').value = '';
+  document.getElementById('cliente').value = '';
+  document.getElementById('valor').value = '';
+  document.getElementById('metodo').value = '';
+  document.getElementById('obrasocial').value = '';
+  document.getElementById('fecha').valueAsDate = new Date();
+  showToast('✓ Factura guardada');
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2500);
+}
+
+function getAnios() { return [...new Set(facturas.map(f => f.fecha.slice(0,4)))].sort().reverse(); }
+
+function populateFilters() {
+  const mSel = document.getElementById('filtro-mes');
+  const aSel = document.getElementById('filtro-anio');
+  const curM = mSel.value, curA = aSel.value;
+  mSel.innerHTML = '<option value="">Todos los meses</option>';
+  aSel.innerHTML = '<option value="">Todos los años</option>';
+  MESES_FULL.forEach((m,i) => {
+    const o = document.createElement('option');
+    o.value = String(i+1).padStart(2,'0'); o.textContent = m; mSel.appendChild(o);
+  });
+  getAnios().forEach(a => {
+    const o = document.createElement('option');
+    o.value = a; o.textContent = a; aSel.appendChild(o);
+  });
+  mSel.value = curM; aSel.value = curA;
+}
+
+function populateRepAnio() {
+  const sel = document.getElementById('rep-anio');
+  const cur = sel.value;
+  sel.innerHTML = '<option value="">Todos los años</option>';
+  getAnios().forEach(a => { const o = document.createElement('option'); o.value = a; o.textContent = a; sel.appendChild(o); });
+  sel.value = cur;
+}
+
+function renderHistorial() {
+  const mes = document.getElementById('filtro-mes').value;
+  const anio = document.getElementById('filtro-anio').value;
+  let data = [...facturas].sort((a,b) => b.fecha.localeCompare(a.fecha));
+  if (mes) data = data.filter(f => f.fecha.slice(5,7) === mes);
+  if (anio) data = data.filter(f => f.fecha.slice(0,4) === anio);
+  const tbody = document.getElementById('tabla-body');
+  const empty = document.getElementById('tabla-empty');
+  if (data.length === 0) { tbody.innerHTML = ''; empty.style.display = ''; return; }
+  empty.style.display = 'none';
+  tbody.innerHTML = data.map(f => `
+    <tr>
+      <td style="color:var(--text2);font-size:12px">${f.nro}</td>
+      <td>${formatFecha(f.fecha)}</td>
+      <td><strong>${f.cliente}</strong></td>
+      <td>${f.metodo ? '<span class="tag">'+f.metodo+'</span>' : '<span style="color:var(--text3)">—</span>'}</td>
+      <td style="font-size:12px;color:var(--text2)">${f.obrasocial || '—'}</td>
+      <td style="font-size:12px">${f.moneda}</td>
+      <td style="font-weight:600">${f.valor.toLocaleString('es-AR',{minimumFractionDigits:2,maximumFractionDigits:2})}</td>
+      <td><button class="badge-del" onclick="eliminar(${f.id})">✕</button></td>
+    </tr>
+  `).join('');
+}
+
+function eliminar(id) {
+  if (!confirm('¿Eliminar esta factura?')) return;
+  facturas = facturas.filter(f => f.id !== id);
+  save(); renderHistorial();
+}
+
+function formatFecha(f) { const [y,m,d] = f.split('-'); return `${d}/${m}/${y}`; }
+
+function getRepData() {
+  const anio = document.getElementById('rep-anio').value;
+  const moneda = document.getElementById('rep-moneda').value;
+  let data = [...facturas];
+  if (anio) data = data.filter(f => f.fecha.slice(0,4) === anio);
+  if (moneda !== 'TODAS') data = data.filter(f => f.moneda === moneda);
+  return data;
+}
+
+function renderReportes() {
+  const moneda = document.getElementById('rep-moneda').value;
+  const data = getRepData();
+  const total = data.reduce((s,f) => s+f.valor, 0);
+  const count = data.length;
+  const avg = count > 0 ? total/count : 0;
+  const sym = moneda === 'USD' ? 'USD' : '$';
+  document.getElementById('met-total').textContent = sym + ' ' + total.toLocaleString('es-AR',{maximumFractionDigits:0});
+  document.getElementById('met-count').textContent = count;
+  document.getElementById('met-avg').textContent = sym + ' ' + Math.round(avg).toLocaleString('es-AR');
+
+  const isDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+  const tickColor = isDark ? '#a8a8a2' : '#888780';
+  const gridColor = isDark ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.07)';
+
+  const porMes = Array(12).fill(0);
+  data.forEach(f => { const m = parseInt(f.fecha.slice(5,7))-1; porMes[m] += f.valor; });
+  if (chartMes) chartMes.destroy();
+  chartMes = new Chart(document.getElementById('chartMes'), {
+    type: 'bar',
+    data: { labels: MESES, datasets: [{ data: porMes.map(v => Math.round(v)), backgroundColor: '#5DCAA5', borderRadius: 4, borderSkipped: false }] },
+    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } },
+      scales: { x: { grid: { display: false }, ticks: { font: { size: 11 }, color: tickColor, autoSkip: false } },
+        y: { grid: { color: gridColor }, ticks: { font: { size: 11 }, color: tickColor, callback: v => sym+' '+v.toLocaleString('es-AR') } } } }
+  });
+
+  const clienteMap = {};
+  data.forEach(f => { clienteMap[f.cliente] = (clienteMap[f.cliente]||0)+1; });
+  const sorted = Object.entries(clienteMap).sort((a,b)=>b[1]-a[1]).slice(0,6);
+  if (chartClientes) chartClientes.destroy();
+  if (sorted.length) {
+    chartClientes = new Chart(document.getElementById('chartClientes'), {
+      type: 'bar',
+      data: { labels: sorted.map(e=>e[0]), datasets: [{ data: sorted.map(e=>e[1]), backgroundColor: '#85B7EB', borderRadius: 4, borderSkipped: false }] },
+      options: { indexAxis: 'y', responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } },
+        scales: { x: { grid: { color: gridColor }, ticks: { font: { size: 11 }, color: tickColor, stepSize: 1 } },
+          y: { grid: { display: false }, ticks: { font: { size: 11 }, color: tickColor } } } }
+    });
+  }
+
+  const metodoMap = {};
+  data.forEach(f => { const k = f.metodo || 'Sin especificar'; metodoMap[k] = (metodoMap[k]||0)+1; });
+  const metEntries = Object.entries(metodoMap).sort((a,b)=>b[1]-a[1]);
+  const COLORS = ['#5DCAA5','#85B7EB','#FAC775','#F0997B','#AFA9EC','#9a9a94'];
+  if (chartMetodo) chartMetodo.destroy();
+  if (metEntries.length) {
+    chartMetodo = new Chart(document.getElementById('chartMetodo'), {
+      type: 'doughnut',
+      data: { labels: metEntries.map(e=>e[0]), datasets: [{ data: metEntries.map(e=>e[1]), backgroundColor: COLORS.slice(0, metEntries.length), borderWidth: 0 }] },
+      options: { responsive: true, maintainAspectRatio: false, cutout: '60%',
+        plugins: { legend: { position: 'right', labels: { font: { size: 12 }, color: tickColor, boxWidth: 12, padding: 12 } } } }
+    });
+  }
+}
+
+function exportarExcel(modo) {
+  if (typeof XLSX === 'undefined') { alert('La exportación a Excel requiere conexión a internet por única vez para cargar la librería.'); return; }
+  const wb = XLSX.utils.book_new();
+  if (modo === 'historial') {
+    const mes = document.getElementById('filtro-mes').value;
+    const anio = document.getElementById('filtro-anio').value;
+    let data = [...facturas].sort((a,b) => b.fecha.localeCompare(a.fecha));
+    if (mes) data = data.filter(f => f.fecha.slice(5,7) === mes);
+    if (anio) data = data.filter(f => f.fecha.slice(0,4) === anio);
+    const filas = data.map(f => ({
+      'Nro Factura': f.nro, 'Fecha': formatFecha(f.fecha), 'Cliente / Paciente': f.cliente,
+      'Método de pago': f.metodo || '', 'Obra social': f.obrasocial || '',
+      'Moneda': f.moneda, 'Total': f.valor
+    }));
+    const ws = XLSX.utils.json_to_sheet(filas);
+    ws['!cols'] = [{wch:20},{wch:12},{wch:26},{wch:16},{wch:18},{wch:9},{wch:14}];
+    XLSX.utils.book_append_sheet(wb, ws, 'Facturas');
+    XLSX.writeFile(wb, `facturas${anio?'_'+anio:''}${mes?'_mes'+mes:''}.xlsx`);
+  } else {
+    const anio = document.getElementById('rep-anio').value;
+    const moneda = document.getElementById('rep-moneda').value;
+    const data = getRepData();
+    const filas = data.map(f => ({
+      'Nro Factura': f.nro, 'Fecha': formatFecha(f.fecha),
+      'Mes': MESES_FULL[parseInt(f.fecha.slice(5,7))-1], 'Año': f.fecha.slice(0,4),
+      'Cliente / Paciente': f.cliente, 'Método de pago': f.metodo || '',
+      'Obra social': f.obrasocial || '', 'Moneda': f.moneda, 'Total': f.valor
+    }));
+    const ws1 = XLSX.utils.json_to_sheet(filas);
+    ws1['!cols'] = [{wch:20},{wch:12},{wch:13},{wch:7},{wch:26},{wch:16},{wch:18},{wch:9},{wch:14}];
+    XLSX.utils.book_append_sheet(wb, ws1, 'Detalle');
+
+    const porMes = {};
+    data.forEach(f => { const k = f.fecha.slice(0,7); porMes[k] = (porMes[k]||0)+f.valor; });
+    const resumen = Object.entries(porMes).sort().map(([k,v]) => {
+      const [y,m] = k.split('-');
+      return { 'Año': y, 'Mes': MESES_FULL[parseInt(m)-1], 'Total': Math.round(v*100)/100 };
+    });
+    const total = data.reduce((s,f)=>s+f.valor,0);
+    resumen.push({},{
+      'Año': 'TOTAL', 'Mes': '', 'Total': Math.round(total*100)/100
+    },{ 'Año': 'Cantidad de facturas', 'Mes': '', 'Total': data.length });
+    const ws2 = XLSX.utils.json_to_sheet(resumen);
+    ws2['!cols'] = [{wch:22},{wch:16},{wch:16}];
+    XLSX.utils.book_append_sheet(wb, ws2, 'Resumen por mes');
+
+    const metMap = {};
+    data.forEach(f => { const k = f.metodo||'Sin especificar'; metMap[k]=(metMap[k]||0)+1; });
+    const ws3 = XLSX.utils.json_to_sheet(Object.entries(metMap).sort((a,b)=>b[1]-a[1]).map(([m,n])=>({'Método de pago':m,'Cantidad':n})));
+    ws3['!cols'] = [{wch:20},{wch:12}];
+    XLSX.utils.book_append_sheet(wb, ws3, 'Por método de pago');
+
+    XLSX.writeFile(wb, `reporte_facturas${anio?'_'+anio:''}.xlsx`);
+  }
+  showToast('✓ Archivo Excel descargado');
+}
+
+populateFilters();
+populateRepAnio();
+renderHistorial();
+</script>
+</body>
+</html>
